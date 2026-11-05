@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# EKOS on BIRD: answer a BIRD question file over its databases and write the predictions in
+# BIRD's format.
+#
+#   ./run.sh <questions.json> <databases_dir> [out_dir]
+#
+#   questions.json  BIRD's test.json (or dev.json): question_id, db_id, question, evidence, SQL.
+#                   SQL may be empty: questions are predicted, never scored without a gold SQL.
+#   databases_dir   one folder per database: <db>/<db>.sqlite and <db>/database_description/*.csv
+#   out_dir         default ./output — predictions, logs, the run report and its checkpoint
+#
+# Needs: the `ekos` binary on PATH (the Docker image has it) or EKOS_BIN, and the model key the
+# cell names: OPENCODE_API_KEY (default cell, cells/k2.toml) or ANTHROPIC_API_KEY
+# (CELL=cells/k2-anthropic.toml).
+# Re-running the same command after an interruption resumes: answered questions are not asked
+# again (their results are in out_dir/reports/*.partial.jsonl), and model answers already
+# received are served from the local cache.
+set -euo pipefail
+
+if [ $# -lt 2 ]; then
+  sed -n '2,15p' "$0"
+  exit 2
+fi
+QUESTIONS=$(realpath "$1")
+DATABASES=$(realpath "$2")
+OUT=$(realpath -m "${3:-./output}")
+HERE=$(cd "$(dirname "$0")" && pwd)
+EKOS=${EKOS_BIN:-ekos}
+CELL=${CELL:-$HERE/cells/k2.toml}
+
+[ -f "$QUESTIONS" ] || { echo "no question file $QUESTIONS" >&2; exit 2; }
+[ -d "$DATABASES" ] || { echo "no database directory $DATABASES" >&2; exit 2; }
+# The key variable the cell names (OPENCODE_API_KEY for cells/k2.toml, ANTHROPIC_API_KEY for
+# cells/k2-anthropic.toml).
+KEY_ENV=$(sed -n 's/^api-key-env *= *"\(.*\)"/\1/p' "$CELL" | head -1)
+[ -n "${!KEY_ENV:-}" ] || { echo "$KEY_ENV is not set (the cell $CELL reads it)" >&2; exit 2; }
+command -v "$EKOS" >/dev/null || { echo "ekos binary not found ($EKOS)" >&2; exit 2; }
+
+mkdir -p "$OUT/logs" "$OUT/reports"
+LOG="$OUT/logs/run-$(date -u +%Y%m%dT%H%M%SZ).log"
+exec > >(tee -a "$LOG") 2>&1
+echo "== $(date -u +%FT%TZ)  $("$EKOS" --version)"
+echo "   questions: $QUESTIONS"
+echo "   databases: $DATABASES"
+echo "   output:    $OUT"
+
+# A local benchmark suite over the given files: nothing is downloaded, and the inputs are only
+# read (they are linked, not copied).
+BENCH="$OUT/work/bench"
+SUITE="$BENCH/bird-submission"
+mkdir -p "$SUITE/configs"
+ln -sfn "$QUESTIONS" "$SUITE/questions.json"
+ln -sfn "$DATABASES" "$SUITE/databases"
+cp "$CELL" "$SUITE/configs/k2.toml"
+cat > "$SUITE/suite.toml" <<'TOML'
+name = "bird-submission"
+adapter = "bird"
+version = "BIRD (local input)"
+dialect = "sqlite"
+new-dev = false
+
+[questions]
+file = "questions.json"
+
+[databases]
+file = "databases"
+
+[split]
+seed = 244
+tune-fraction = 0.0
+TOML
+
+# Every command keeps its state under out_dir: the EKOS home and the project ledgers built from
+# each database, the model-answer cache and the usage log.
+export EKOS_HOME="$OUT/work/ekos-home"
+
+echo "== prepare: one EKOS project per database (schema, column descriptions, profiles)"
+"$EKOS" eval bench prepare --suite bird-submission --bench-dir "$BENCH" --offline
+
+RESUME=()
+PARTIAL=$(ls -t "$OUT"/reports/*-k2-all.partial.jsonl 2>/dev/null | head -1 || true)
+if [ -n "$PARTIAL" ]; then
+  echo "== resuming from $PARTIAL"
+  RESUME=(--resume "$PARTIAL")
+fi
+
+echo "== run: answer every question"
+"$EKOS" eval bench run --suite bird-submission --bench-dir "$BENCH" --cell k2 --split all \
+  --allow-metered --reports-dir "$OUT/reports" "${RESUME[@]}"
+
+REPORT=$(ls -t "$OUT"/reports/*-k2-all.json | head -1)
+echo "== export: $REPORT"
+"$EKOS" eval bench export "$REPORT" --target bird-submission --bench-dir "$BENCH" --out "$OUT"
+cp "$OUT/predict_bird-submission_k2_all.json" "$OUT/predict.json"
+echo "== done: $OUT/predict.json"
