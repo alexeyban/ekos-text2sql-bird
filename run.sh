@@ -9,7 +9,9 @@
 #   databases_dir   one folder per database: <db>/<db>.sqlite and <db>/database_description/*.csv
 #   out_dir         default ./output — predictions, logs, the run report and its checkpoint
 #
-# Needs: the `ekos` binary on PATH (the Docker image has it) or EKOS_BIN, and the model key the
+#   PREPARE_ONLY=1  stop after reading the databases: no model call, no key needed.
+#
+# Needs: the `ekos` program (./install-ekos.sh, the Docker image, or EKOS_BIN), and the model key the
 # cell names: OPENCODE_API_KEY (default cell, cells/k2.toml) or ANTHROPIC_API_KEY
 # (CELL=cells/k2-anthropic.toml).
 # Re-running the same command after an interruption resumes: answered questions are not asked
@@ -25,7 +27,10 @@ QUESTIONS=$(realpath "$1")
 DATABASES=$(realpath "$2")
 OUT=$(realpath -m "${3:-./output}")
 HERE=$(cd "$(dirname "$0")" && pwd)
-EKOS=${EKOS_BIN:-ekos}
+# The program: EKOS_BIN, else the one ./install-ekos.sh put in ./ekos-bin, else `ekos` on PATH.
+if [ -n "${EKOS_BIN:-}" ]; then EKOS=$EKOS_BIN
+elif [ -x "$HERE/ekos-bin/ekos" ]; then EKOS=$HERE/ekos-bin/ekos
+else EKOS=ekos; fi
 CELL=${CELL:-$HERE/cells/k2.toml}
 
 [ -f "$QUESTIONS" ] || { echo "no question file $QUESTIONS" >&2; exit 2; }
@@ -33,8 +38,11 @@ CELL=${CELL:-$HERE/cells/k2.toml}
 # The key variable the cell names (OPENCODE_API_KEY for cells/k2.toml, ANTHROPIC_API_KEY for
 # cells/k2-anthropic.toml).
 KEY_ENV=$(sed -n 's/^api-key-env *= *"\(.*\)"/\1/p' "$CELL" | head -1)
-[ -n "${!KEY_ENV:-}" ] || { echo "$KEY_ENV is not set (the cell $CELL reads it)" >&2; exit 2; }
-command -v "$EKOS" >/dev/null || { echo "ekos binary not found ($EKOS)" >&2; exit 2; }
+# PREPARE_ONLY=1 stops after `prepare`: it reads the databases and calls no model, so it needs no key.
+if [ -z "${PREPARE_ONLY:-}" ]; then
+  [ -n "${!KEY_ENV:-}" ] || { echo "$KEY_ENV is not set (the cell $CELL reads it)" >&2; exit 2; }
+fi
+command -v "$EKOS" >/dev/null || { echo "ekos binary not found ($EKOS): run ./install-ekos.sh" >&2; exit 2; }
 
 mkdir -p "$OUT/logs" "$OUT/reports"
 LOG="$OUT/logs/run-$(date -u +%Y%m%dT%H%M%SZ).log"
@@ -76,6 +84,12 @@ export EKOS_HOME="$OUT/work/ekos-home"
 
 echo "== prepare: one EKOS project per database (schema, column descriptions, profiles)"
 "$EKOS" eval bench prepare --suite bird-submission --bench-dir "$BENCH" --offline
+
+if [ -n "${PREPARE_ONLY:-}" ]; then
+  echo "== PREPARE_ONLY: the databases are compiled and profiled; no model was called."
+  echo "   Run the same command without PREPARE_ONLY to answer the questions."
+  exit 0
+fi
 
 RESUME=()
 PARTIAL=$(ls -t "$OUT"/reports/*-k2-all.partial.jsonl 2>/dev/null | head -1 || true)

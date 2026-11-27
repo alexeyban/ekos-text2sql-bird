@@ -1,2 +1,6 @@
 output/
 *.partial.jsonl
+ekos-bin/
+vendor/
+dist/
+output/

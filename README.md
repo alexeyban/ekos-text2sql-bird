@@ -60,13 +60,19 @@ docker run --rm -e OPENCODE_API_KEY \
 ### Without Docker (Linux x86_64)
 
 ```bash
-curl -fsSL -o ekos.tar.gz \
-  https://github.com/alexeyban/EKOS/releases/download/v1.3.0/ekos-1.3.0-x86_64-unknown-linux-musl.tar.gz
-echo "c0358a8187cac55ec0c7af4ae3e5e6fd617614f9ba2ba310184a20eacbbc86b9  ekos.tar.gz" | sha256sum -c -
-tar xzf ekos.tar.gz && export EKOS_BIN=$PWD/ekos-1.3.0-x86_64-unknown-linux-musl/ekos
+./install-ekos.sh                      # EKOS 1.3.0 into ./ekos-bin, checksum verified; nothing outside this directory
+PREPARE_ONLY=1 ./run.sh /path/to/test.json /path/to/test_databases ./output   # optional: read the databases, no model call, no key
 export OPENCODE_API_KEY=...            # an OpenCode Zen key (or use the Anthropic cell below)
 ./run.sh /path/to/test.json /path/to/test_databases ./output
 ```
+
+`install-ekos.sh` is an installer for this run only: one program in `./ekos-bin/`, no `sudo`, no
+`PATH` change, no service. The offline bundle on the
+[releases page](https://github.com/alexeyban/ekos-text2sql-bird/releases) holds this repository
+and the EKOS archive, so the installer downloads nothing.
+
+**[REPRODUCE.md](REPRODUCE.md) is the step-by-step guide**: requirements, the input check, the
+run, resuming, reading the spend, and repeating the dev result.
 
 ### With a direct Anthropic key
 
