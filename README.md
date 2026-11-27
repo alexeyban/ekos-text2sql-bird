@@ -155,6 +155,26 @@ How to read this:
 - **Cost is part of the result.** A question costs $0.0021. The leaderboard does not list cost,
   so no comparison is made here.
 
+### The same method on a larger model: Claude Sonnet 5.5
+
+To see how much of the result is the model, the same method was run with Claude Sonnet 5.5
+(`cells/k2-sonnet.toml`: only the model differs) on a fixed sample of the dev set. **The run is
+incomplete:** it was planned for 300 questions and stopped at 223 when the API balance ran out.
+The 223 answered questions cover 8 of the 11 databases; `debit_card_specializing`,
+`student_club` and nearly all of `thrombosis_prediction` are missing. The table compares both
+models on exactly those 223 questions.
+
+| On the same 223 dev questions | EX | Cost per question | Input tokens per question |
+|---|---|---|---|
+| EKOS K2 + Claude Sonnet 5.5 | **74.0%** (165 correct) | $0.052 | 21,945 |
+| EKOS K2 + Claude Haiku 5.5 | 67.3% (150 correct) | $0.0022 | 16,483 |
+
+- Sonnet answered 20 questions right that Haiku had wrong, and 5 the other way: +6.7 points
+  (exact McNemar test, p = 0.004).
+- Sonnet cost 24 times more per question: $11.59 for 223 questions.
+- This is a partial sample, not a dev-set score. It must not be read beside the leaderboard
+  rows above, which are on all 1,534 questions.
+
 ## How the SQL is generated
 
 There are two phases. The first reads the databases and calls no model. The second answers the
@@ -409,6 +429,7 @@ received are also served from the local cache. Nothing is paid for twice.
 | `fetch-dev.sh` | Downloads BIRD dev, checked against pinned SHA-256 sums |
 | `install-ekos.sh` | Puts EKOS 1.3.0 into `./ekos-bin` for a run without Docker |
 | `cells/k2.toml`, `cells/k2-anthropic.toml` | The method's settings, for an OpenCode Zen key and for an Anthropic key |
+| `cells/k2-sonnet.toml` | The same method on Claude Sonnet 5.5: a comparison, not the submission |
 | `dev/` | The dev predictions and results of both runs |
 | `REPRODUCE.md` | The step-by-step guide |
 

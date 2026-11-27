@@ -1,0 +1,29 @@
+# The same method as cells/k2.toml on Claude Sonnet 5.5: a comparison cell, not the submission.
+# Only the model and the spending cap differ.
+name = "K2-sonnet"
+description = "EKOS K2 + evidence, Claude Sonnet 5.5 via OpenCode Zen"
+context = "ekos-pack"
+evidence = true
+value-lookup = true
+few-shot = 0
+n = 1
+r = 1
+max-tokens = 4096
+ves-iterations = 3
+timeout-seconds = 30
+profiles = true
+profile-version = 2
+value-lookup-version = 2
+prompt = "ekos-v1"
+result-checks = false
+vary-context = false
+strategy = "agent"
+verify = true
+checks = ["E000", "P001", "P002", "P003", "P004", "P005", "L001", "L003", "L004", "L005", "L006", "L007", "L008"]
+
+[llm]
+# OpenCode Zen, Claude Sonnet 5.5 ($2 / $10 per million tokens). Metered: needs --allow-metered.
+provider = "zen"
+model = "claude-sonnet-5-5"
+api-key-env = "OPENCODE_API_KEY"
+budget-usd = 20.0

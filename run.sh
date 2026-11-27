@@ -95,7 +95,7 @@ if [ -n "${PREPARE_ONLY:-}" ]; then
 fi
 
 RESUME=()
-PARTIAL=$(ls -t "$OUT"/reports/*-k2-all.partial.jsonl 2>/dev/null | head -1 || true)
+PARTIAL=$(ls -t "$OUT"/reports/*-all.partial.jsonl 2>/dev/null | head -1 || true)
 if [ -n "$PARTIAL" ]; then
   echo "== resuming from $PARTIAL"
   RESUME=(--resume "$PARTIAL")
@@ -111,8 +111,8 @@ fi
 "$EKOS" eval bench run --suite bird-submission --bench-dir "$BENCH" --cell k2 --split all \
   --allow-metered --reports-dir "$OUT/reports" "${PICK[@]}" "${RESUME[@]}"
 
-REPORT=$(ls -t "$OUT"/reports/*-k2-all.json | head -1)
+REPORT=$(ls -t "$OUT"/reports/*-all.json | head -1)
 echo "== export: $REPORT"
 "$EKOS" eval bench export "$REPORT" --target bird-submission --bench-dir "$BENCH" --out "$OUT"
-cp "$OUT/predict_bird-submission_k2_all.json" "$OUT/predict.json"
+cp "$(ls -t "$OUT"/predict_bird-submission_*_all.json | head -1)" "$OUT/predict.json"
 echo "== done: $OUT/predict.json"
