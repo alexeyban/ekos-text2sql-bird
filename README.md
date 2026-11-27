@@ -28,12 +28,18 @@ You need Docker and a model key: an [OpenCode Zen](https://opencode.ai) key in `
 or an Anthropic key (see [below](#with-a-direct-anthropic-key)).
 
 ```bash
+docker run --rm -e OPENCODE_API_KEY -v "$PWD/demo":/data ghcr.io/alexeyban/ekos-text2sql-bird demo 20
+```
+
+That uses the published image (154 MB). To build it yourself from this repository instead:
+
+```bash
 git clone https://github.com/alexeyban/ekos-text2sql-bird && cd ekos-text2sql-bird
 docker build -t ekos-bird .
 docker run --rm -e OPENCODE_API_KEY -v "$PWD/demo":/data ekos-bird demo 20
 ```
 
-The last command:
+The `demo 20` command:
 
 1. downloads BIRD's public dev set into `./demo/bird-dev`, once (330 MB, checked against pinned
    SHA-256 sums);
@@ -397,7 +403,7 @@ received are also served from the local cache. Nothing is paid for twice.
 
 | File | What |
 |---|---|
-| `Dockerfile` | The image: Debian slim, the EKOS 1.3.0 static binary (checked against its SHA-256) and the scripts below. CPU only |
+| `Dockerfile` | The image, also published as `ghcr.io/alexeyban/ekos-text2sql-bird` by `.github/workflows/image.yml`: Debian slim, the EKOS 1.3.0 static binary (checked against its SHA-256) and the scripts below. CPU only |
 | `run.sh` | A run on given files: prepare, answer, export `predict.json` |
 | `demo.sh` | The quick scored run on BIRD dev |
 | `fetch-dev.sh` | Downloads BIRD dev, checked against pinned SHA-256 sums |

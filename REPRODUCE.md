@@ -172,7 +172,8 @@ docker build -t ekos-bird .
 docker run --rm -e OPENCODE_API_KEY -v "$PWD/demo":/data ekos-bird demo 20
 ```
 
-Without Docker: `./install-ekos.sh && ./demo.sh 20`.
+Without Docker: `./install-ekos.sh && ./demo.sh 20`. Without building: use the published image
+`ghcr.io/alexeyban/ekos-text2sql-bird` in place of `ekos-bird`.
 
 It downloads BIRD dev into `./demo/bird-dev` (once), prepares the 11 databases (once, about 4
 minutes, no model call), then answers and scores a fixed sample of 20 questions spread over the
