@@ -4,3 +4,5 @@ ekos-bin/
 vendor/
 dist/
 output/
+demo/
+bird-dev/

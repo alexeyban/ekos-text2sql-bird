@@ -21,3 +21,10 @@ Outcomes: correct 1010 · exec_error 2 · no_sql 1 · unscored 4 · wrong_column
 Scored locally with EKOS's BIRD scorer (`ekos eval bench run`), whose verdicts match the official
 BIRD evaluator (checked on 704 predictions, EKOS RFC 0240). Configuration hash 95fed115966e;
 prompt hash 8bff895880e1.
+
+## The repeat
+
+The same method was run again on 2026-11-27 through this repository's `run.sh`, as BIRD's team
+would run it: **66.23% EX** (95% CI 63.89–68.64). See [run-2026-11-27/](run-2026-11-27/). The two
+runs differ by 0.39 points, well inside either confidence interval: the model's answers are not
+fully repeatable between calls.

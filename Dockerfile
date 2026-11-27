@@ -3,16 +3,25 @@
 # weights: the model is Claude Haiku 5.5 behind an API.
 #
 #   docker build -t ekos-bird .
+#
+#   # a quick scored run on BIRD's public dev set (downloads it once into ./demo):
+#   docker run --rm -e OPENCODE_API_KEY -v "$PWD/demo":/data ekos-bird demo 20
+#
+#   # a full run on given files (BIRD's test set):
 #   docker run --rm -e OPENCODE_API_KEY \
 #     -v /path/to/test.json:/in/test.json:ro -v /path/to/test_databases:/in/dbs:ro \
 #     -v "$PWD/output":/out ekos-bird /in/test.json /in/dbs /out
 FROM debian:bookworm-slim
 
+LABEL org.opencontainers.image.source="https://github.com/alexeyban/ekos-text2sql-bird" \
+      org.opencontainers.image.description="EKOS K2 on BIRD: text-to-SQL, CPU only" \
+      org.opencontainers.image.licenses="MIT"
+
 ARG EKOS_VERSION=1.3.0
 ARG EKOS_SHA256=c0358a8187cac55ec0c7af4ae3e5e6fd617614f9ba2ba310184a20eacbbc86b9
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl \
+ && apt-get install -y --no-install-recommends ca-certificates curl unzip \
  && rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; \
@@ -26,7 +35,7 @@ RUN set -eux; \
     ekos --version
 
 WORKDIR /opt/ekos-bird
-COPY run.sh ./
+COPY run.sh demo.sh fetch-dev.sh entrypoint.sh ./
 COPY cells/ ./cells/
 
-ENTRYPOINT ["/opt/ekos-bird/run.sh"]
+ENTRYPOINT ["/opt/ekos-bird/entrypoint.sh"]

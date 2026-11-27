@@ -1,10 +1,12 @@
 # Repeating the run, step by step
 
-Two runs are described here:
+Three runs are described here:
 
 - **A. The test run**: predictions for a BIRD question file whose gold SQL is not given
   (`test.json`). This is what BIRD's team runs.
-- **B. The dev run**: the 65.84% result in [dev/](dev/), repeated and scored on the public dev set.
+- **B. The dev run**: the results in [dev/](dev/) (66.23% and 65.84% EX), repeated and scored on
+  the public dev set.
+- **C. The quick demo**: a scored sample of the dev set in a few minutes, for about $0.04.
 
 Both use the same method and the same EKOS release (1.3.0). Neither needs a GPU.
 
@@ -16,7 +18,7 @@ Both use the same method and the same EKOS release (1.3.0). Neither needs a GPU.
 | Disk | The databases, plus about 10% of their size for profiles and value indexes |
 | Network | One destination during the run: the model API. The installer also downloads one file from GitHub, unless you use the offline bundle |
 | Model key | An OpenCode Zen key (`OPENCODE_API_KEY`) or an Anthropic key (`ANTHROPIC_API_KEY`) with access to Claude Haiku 5.5 |
-| Budget | About $4 for the test set. The run stops at $10 |
+| Budget | About $3.75 for the test set. The run stops at $10 |
 | Time | About 3.5 hours for 1,789 questions, one after another |
 
 ## A. The test run
@@ -128,22 +130,66 @@ same. The run's own settings and hashes are recorded in `output/predict_*.metada
 
 ## B. The dev run, scored
 
-This uses EKOS's own benchmark suite, which downloads BIRD's dev set, checks every file against a
-pinned SHA-256 and scores locally. The scorer's verdicts match BIRD's official evaluator (checked
-on 704 predictions).
+The dev set is run through the same `run.sh` as the test set. Because dev questions carry their
+gold SQL, the run also scores itself.
 
 ```bash
 ./install-ekos.sh
-git clone --branch v1.3.0 --depth 1 https://github.com/alexeyban/EKOS && cd EKOS
+./fetch-dev.sh ./bird-dev            # BIRD dev (New Dev 2025-11-06), 330 MB, checked against pinned SHA-256 sums
 export OPENCODE_API_KEY=...
+./run.sh ./bird-dev/dev.json ./bird-dev/databases ./output-dev
+```
+
+Or in one command, with or without Docker:
+
+```bash
+./demo.sh all
+docker run --rm -e OPENCODE_API_KEY -v "$PWD/demo":/data ekos-bird demo all
+```
+
+Expected: about 66% EX on 1,534 questions, about $3.20 and three hours. The two runs made so far
+scored **66.23%** (95% CI 63.89–68.64; [dev/run-2026-11-27/](dev/run-2026-11-27/), made exactly
+this way) and **65.84%** (95% CI 63.56–68.25; [dev/](dev/)). A repeat lands close to these
+figures and not exactly on them: the model's answers are not fully repeatable between calls.
+
+The scorer is EKOS's own; its verdicts match BIRD's official evaluator (checked on 704
+predictions). To score with the official evaluator instead, give it `output-dev/predict.json`,
+which is in its format.
+
+The first run was made from the EKOS repository's own benchmark suite, which gives the same
+method another entry point:
+
+```bash
+git clone --branch v1.3.0 --depth 1 https://github.com/alexeyban/EKOS && cd EKOS
 ../ekos-bin/ekos eval bench prepare --suite bird-dev
 ../ekos-bin/ekos eval bench run --suite bird-dev --cell zen-haiku/k2-dev --split all --allow-metered
 ```
 
-Expected: 65.84% EX on 1,534 questions (95% CI 63.56–68.25), about $3.24 and three hours.
-A repeat lands close to that figure and not always exactly on it: the model's answers are not
-fully repeatable between calls. [dev/RESULTS.md](dev/RESULTS.md) has the breakdown by difficulty
-and by database.
+## C. The quick demo
+
+```bash
+docker build -t ekos-bird .
+docker run --rm -e OPENCODE_API_KEY -v "$PWD/demo":/data ekos-bird demo 20
+```
+
+Without Docker: `./install-ekos.sh && ./demo.sh 20`.
+
+It downloads BIRD dev into `./demo/bird-dev` (once), prepares the 11 databases (once, about 4
+minutes, no model call), then answers and scores a fixed sample of 20 questions spread over the
+databases: about 2 minutes and $0.04. The sample is chosen by a hash of the question ids, so the
+same number always gives the same questions.
+
+| Command | Questions | Cost | Time after the first prepare |
+|---|---|---|---|
+| `demo 20` | 20 | about $0.04 | about 2 minutes |
+| `demo 200` | 200 | about $0.40 | about 25 minutes |
+| `demo all` | 1,534 | about $3.20 | about 3 hours |
+| `PREPARE_ONLY=1` with `demo` | none | nothing, no key needed | download and prepare only |
+
+A small sample has a wide confidence interval, which the output prints beside the score. Each
+sample size keeps its own output directory (`demo/output-20`, `demo/output-200`, …), so runs do
+not mix. Files written by the container belong to root; add `-u "$(id -u):$(id -g)" -e HOME=/tmp`
+to the `docker run` command to own them yourself.
 
 ## What leaves the machine
 

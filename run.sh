@@ -10,6 +10,9 @@
 #   out_dir         default ./output — predictions, logs, the run report and its checkpoint
 #
 #   PREPARE_ONLY=1  stop after reading the databases: no model call, no key needed.
+#   SAMPLE=<N>       answer a fixed sample of N questions, spread over the databases, instead of
+#                   all of them: a quick check that costs about $0.002 per question. Use a
+#                   separate out_dir for a sample.
 #
 # Needs: the `ekos` program (./install-ekos.sh, the Docker image, or EKOS_BIN), and the model key the
 # cell names: OPENCODE_API_KEY (default cell, cells/k2.toml) or ANTHROPIC_API_KEY
@@ -98,9 +101,15 @@ if [ -n "$PARTIAL" ]; then
   RESUME=(--resume "$PARTIAL")
 fi
 
-echo "== run: answer every question"
+PICK=()
+if [ -n "${SAMPLE:-}" ]; then
+  echo "== run: answer a fixed sample of $SAMPLE questions"
+  PICK=(--sample "$SAMPLE")
+else
+  echo "== run: answer every question"
+fi
 "$EKOS" eval bench run --suite bird-submission --bench-dir "$BENCH" --cell k2 --split all \
-  --allow-metered --reports-dir "$OUT/reports" "${RESUME[@]}"
+  --allow-metered --reports-dir "$OUT/reports" "${PICK[@]}" "${RESUME[@]}"
 
 REPORT=$(ls -t "$OUT"/reports/*-k2-all.json | head -1)
 echo "== export: $REPORT"
