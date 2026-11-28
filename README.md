@@ -158,22 +158,31 @@ How to read this:
 ### The same method on a larger model: Claude Sonnet 5.5
 
 To see how much of the result is the model, the same method was run with Claude Sonnet 5.5
-(`cells/k2-sonnet.toml`: only the model differs) on a fixed sample of the dev set. **The run is
-incomplete:** it was planned for 300 questions and stopped at 223 when the API balance ran out.
-The 223 answered questions cover 8 of the 11 databases; `debit_card_specializing`,
-`student_club` and nearly all of `thrombosis_prediction` are missing. The table compares both
-models on exactly those 223 questions.
+(`cells/k2-sonnet.toml`: only the model differs) on a fixed sample of 300 dev questions,
+spread over all 11 databases (`SAMPLE=300`). The table compares both models on exactly those
+300 questions; the Haiku figures are taken from the full run above.
 
-| On the same 223 dev questions | EX | Cost per question | Input tokens per question |
+| On the same 300 dev questions | EX | Cost per question | Input tokens per question |
 |---|---|---|---|
-| EKOS K2 + Claude Sonnet 5.5 | **74.0%** (165 correct) | $0.052 | 21,945 |
-| EKOS K2 + Claude Haiku 5.5 | 67.3% (150 correct) | $0.0022 | 16,483 |
+| EKOS K2 + Claude Sonnet 5.5 | **74.3%** (223 correct; 95% CI 69.7–79.3) | $0.048 | 20,176 |
+| EKOS K2 + Claude Haiku 5.5 | 66.0% (198 correct) | $0.0021 | 15,255 |
 
-- Sonnet answered 20 questions right that Haiku had wrong, and 5 the other way: +6.7 points
-  (exact McNemar test, p = 0.004).
-- Sonnet cost 24 times more per question: $11.59 for 223 questions.
-- This is a partial sample, not a dev-set score. It must not be read beside the leaderboard
-  rows above, which are on all 1,534 questions.
+| Difficulty | Questions | Sonnet 5.5 | Haiku 5.5 |
+|---|---|---|---|
+| simple | 162 | 80.2% | 75.3% |
+| moderate | 95 | 71.6% | 58.9% |
+| challenging | 43 | 58.1% | 46.5% |
+
+- Sonnet answered 30 questions right that Haiku had wrong, and 5 the other way: +8.3 points
+  (exact McNemar test, p < 0.001). Sonnet was at least as good on every database.
+- Sonnet cost 23 times more per question: $14.52 for 300 questions (6,052,788 input and
+  243,022 output tokens, 864 model calls).
+- The run was made in two parts: it stopped at 223 questions when the API balance ran out and
+  was resumed for the other 77. No question was asked twice.
+- This is a 300-question sample, not a dev-set score, and its confidence interval is ten
+  points wide. It must not be read beside the leaderboard rows above, which are on all 1,534
+  questions. Haiku's 66.0% on this sample against 66.23% on the full set suggests the sample
+  is not an easy one.
 
 ## How the SQL is generated
 
