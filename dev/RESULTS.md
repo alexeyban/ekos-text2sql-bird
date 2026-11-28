@@ -28,3 +28,10 @@ The same method was run again on 2026-11-27 through this repository's `run.sh`, 
 would run it: **66.23% EX** (95% CI 63.89–68.64). See [run-2026-11-27/](run-2026-11-27/). The two
 runs differ by 0.39 points, well inside either confidence interval: the model's answers are not
 fully repeatable between calls.
+
+## The same method on Claude Sonnet 5.5
+
+On a fixed sample of 300 dev questions, the method with Claude Sonnet 5.5 scored **74.33% EX**
+against 66.00% for Haiku 5.5 on the same questions (+8.33 points, exact McNemar test p < 0.001),
+at 23 times the cost per question. See [sonnet-300/](sonnet-300/). It is a comparison on a
+sample, not a dev-set score and not the submission.

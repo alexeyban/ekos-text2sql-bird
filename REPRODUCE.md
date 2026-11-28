@@ -1,14 +1,15 @@
 # Repeating the run, step by step
 
-Three runs are described here:
+Four runs are described here:
 
 - **A. The test run**: predictions for a BIRD question file whose gold SQL is not given
   (`test.json`). This is what BIRD's team runs.
 - **B. The dev run**: the results in [dev/](dev/) (66.23% and 65.84% EX), repeated and scored on
   the public dev set.
 - **C. The quick demo**: a scored sample of the dev set in a few minutes, for about $0.04.
+- **D. The Sonnet 5.5 comparison**: the same method on a larger model, on 300 dev questions.
 
-Both use the same method and the same EKOS release (1.3.0). Neither needs a GPU.
+All use the same method and the same EKOS release (1.3.0). None needs a GPU.
 
 ## What you need
 
@@ -191,6 +192,21 @@ A small sample has a wide confidence interval, which the output prints beside th
 sample size keeps its own output directory (`demo/output-20`, `demo/output-200`, …), so runs do
 not mix. Files written by the container belong to root; add `-u "$(id -u):$(id -g)" -e HOME=/tmp`
 to the `docker run` command to own them yourself.
+
+## D. The Sonnet 5.5 comparison
+
+The comparison in the README runs the same method on Claude Sonnet 5.5, on a fixed sample of 300
+dev questions:
+
+```bash
+./fetch-dev.sh ./bird-dev
+CELL=cells/k2-sonnet.toml SAMPLE=300 ./run.sh ./bird-dev/dev.json ./bird-dev/databases ./output-sonnet
+```
+
+Expected: about 74% EX on 300 questions, about $15 and 40 minutes
+([dev/sonnet-300/](dev/sonnet-300/): 74.33%, 95% CI 69.67–79.33). The cell stops by itself at
+$20. `SAMPLE=300` always picks the same 300 questions, so the result can be compared with the
+Haiku answers to the same questions.
 
 ## What leaves the machine
 

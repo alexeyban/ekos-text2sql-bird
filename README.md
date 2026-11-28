@@ -160,7 +160,8 @@ How to read this:
 To see how much of the result is the model, the same method was run with Claude Sonnet 5.5
 (`cells/k2-sonnet.toml`: only the model differs) on a fixed sample of 300 dev questions,
 spread over all 11 databases (`SAMPLE=300`). The table compares both models on exactly those
-300 questions; the Haiku figures are taken from the full run above.
+300 questions; the Haiku figures are taken from the full run above. Predictions and details:
+[dev/sonnet-300/](dev/sonnet-300/).
 
 | On the same 300 dev questions | EX | Cost per question | Input tokens per question |
 |---|---|---|---|
@@ -440,6 +441,7 @@ received are also served from the local cache. Nothing is paid for twice.
 | `cells/k2.toml`, `cells/k2-anthropic.toml` | The method's settings, for an OpenCode Zen key and for an Anthropic key |
 | `cells/k2-sonnet.toml` | The same method on Claude Sonnet 5.5: a comparison, not the submission |
 | `dev/` | The dev predictions and results of both runs |
+| `dev/sonnet-300/` | The Sonnet 5.5 comparison: predictions and results on the 300-question sample |
 | `REPRODUCE.md` | The step-by-step guide |
 
 ## Data handling
