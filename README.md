@@ -185,6 +185,30 @@ spread over all 11 databases (`SAMPLE=300`). The table compares both models on e
   questions. Haiku's 66.0% on this sample against 66.23% on the full set suggests the sample
   is not an easy one.
 
+### BIRD Mini-Dev on PostgreSQL: a first sample with Claude Sonnet 5.5
+
+BIRD Mini-Dev 1024 has a PostgreSQL edition: 500 questions with PostgreSQL gold SQL, over BIRD's
+own `pg_dump` of the data. EKOS 1.8.1 runs it (EKOS RFC 0271). The data is read by a SELECT-only
+role, and values are compared as BIRD's psycopg2 scorer compares them.
+
+The first scored run is a 20-question sample with the K2 method on Claude Sonnet 5.5
+(`cells/k2-sonnet-anthropic.toml`, Anthropic's API):
+
+| On 20 Mini-Dev PostgreSQL questions (17 "challenging") | |
+|---|---|
+| EX | **85.0%** (17 of 20; 95% CI 70.0–100.0) |
+| Soft-F1 / R-VES | 88.65% / 79.74 |
+| Executed on PostgreSQL | 100% |
+| Cost | $1.13 ($0.057 a question), 22,188 input tokens a question |
+
+- **This is a smoke test.** Its interval is 30 points wide, and it is not a Mini-Dev score.
+- **It is not comparable with the dev rows above:** Mini-Dev's PostgreSQL edition is 92%
+  "challenging".
+- **The full 500-question run has not been made.** At this rate it would cost about $28.
+
+Details, predictions and the per-question report: [minidev/postgresql-sonnet-20/](minidev/postgresql-sonnet-20/).
+How to run it: [REPRODUCE.md](REPRODUCE.md), section E.
+
 ## How the SQL is generated
 
 There are two phases. The first reads the databases and calls no model. The second answers the
@@ -442,6 +466,7 @@ received are also served from the local cache. Nothing is paid for twice.
 | `cells/k2-sonnet.toml` | The same method on Claude Sonnet 5.5: a comparison, not the submission |
 | `dev/` | The dev predictions and results of both runs |
 | `dev/sonnet-300/` | The Sonnet 5.5 comparison: predictions and results on the 300-question sample |
+| `minidev/postgresql-sonnet-20/` | BIRD Mini-Dev on PostgreSQL with Sonnet 5.5: the 20-question sample, predictions and results |
 | `cells/k2-sonnet-anthropic.toml` | The same method on Claude Sonnet 5.5 through Anthropic's API (used for Mini-Dev on PostgreSQL) |
 | `fetch-minidev.sh` | Downloads one BIRD Mini-Dev edition (SQLite, MySQL or PostgreSQL), checked against pinned SHA-256 sums |
 | `pg/load-minidev.sh`, `pg/minidev.sh`, `docker-compose.pg.yml` | BIRD Mini-Dev on PostgreSQL: load (one schema per database, a read-only role), run; REPRODUCE.md section E |

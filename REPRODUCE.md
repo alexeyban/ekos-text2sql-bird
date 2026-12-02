@@ -258,7 +258,9 @@ What happens:
    database's schema. EKOS refuses to run as a role that can write.
 
 The run stops by itself at $30. Mini-Dev's questions are mostly "challenging" (460 of 500), so the
-result is not comparable with the dev-set figures. The run resumes after an interruption like any
+result is not comparable with the dev-set figures. The 20-question sample cost $1.13
+([minidev/postgresql-sonnet-20/](minidev/postgresql-sonnet-20/): 85.0% EX). At that rate all 500
+questions cost about $28, so raise `budget-usd` in the cell if you want headroom. The run resumes after an interruption like any
 other run (section A.5).
 
 ## F. BIRD Mini-Dev on MySQL
