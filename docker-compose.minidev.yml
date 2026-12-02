@@ -1,0 +1,71 @@
+# BIRD Mini-Dev in all three editions (EKOS RFC 0271/0272): a PostgreSQL 16 and a MySQL 8.4 server
+# beside the run. SQLite needs no server.
+#
+#   export ANTHROPIC_API_KEY=...
+#   # the whole table: Haiku, Sonnet and Opus 5.5 × SQLite, MySQL, PostgreSQL
+#   docker compose -f docker-compose.minidev.yml run --rm bird minidev-matrix 100
+#   # one edition, one model
+#   docker compose -f docker-compose.minidev.yml run --rm -e CELL=cells/k2-opus-anthropic.toml bird minidev-mysql 20
+#   docker compose -f docker-compose.minidev.yml down -v      # remove both servers and their data
+#
+# PREPARE_ONLY=1 downloads, loads and compiles every edition without a model call. Everything is
+# kept in ./demo; the table is written to ./demo/minidev-matrix/results/README.md.
+# MySQL starts with lower_case_table_names=1: the dump names tables in mixed case and BIRD's own
+# setup compared them case-insensitively. Runs connect as read-only users; only the loaders use
+# the administrators.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${BIRD_PG_ADMIN_PASSWORD:-bird-admin}
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "max_wal_size=4GB"]
+    shm_size: 1g
+    volumes:
+      - bird-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${BIRD_MYSQL_ADMIN_PASSWORD:-bird-admin}
+    command: ["--lower-case-table-names=1", "--innodb-buffer-pool-size=1G", "--max-allowed-packet=1G"]
+    volumes:
+      - bird-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${BIRD_MYSQL_ADMIN_PASSWORD:-bird-admin}"]
+      interval: 3s
+      retries: 60
+
+  bird:
+    # Mini-Dev on MySQL needs EKOS 1.8.2 (RFC 0272) and the cells' prompt caching 1.8.3
+    # (RFC 0273). The default image stays on 1.3.0, the release of the BIRD submission, so this
+    # one is built under its own name.
+    build:
+      context: .
+      args:
+        EKOS_VERSION: "1.8.3"
+        EKOS_SHA256: "82458368667fc76166e26c9dd0838007bf9fdddcb18263c1b41a8f028f9cbf24"
+    image: ekos-bird-minidev
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CELL: ${CELL:-cells/k2-sonnet-anthropic.toml}
+      MODELS: ${MODELS:-haiku sonnet opus}
+      EDITIONS: ${EDITIONS:-sqlite mysql postgresql}
+      PREPARE_ONLY: ${PREPARE_ONLY:-}
+      PG_ADMIN_URL: postgresql://postgres:${BIRD_PG_ADMIN_PASSWORD:-bird-admin}@postgres:5432/postgres
+      MYSQL_ADMIN_URL: mysql://root:${BIRD_MYSQL_ADMIN_PASSWORD:-bird-admin}@mysql:3306
+      BIRD_READER_PASSWORD: ${BIRD_READER_PASSWORD:-bird_reader}
+    volumes:
+      - ./demo:/data
+
+volumes:
+  bird-pg:
+  bird-mysql:

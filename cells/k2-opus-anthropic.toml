@@ -1,0 +1,43 @@
+# The K2 method on Claude Opus 5.5 through Anthropic's API (ANTHROPIC_API_KEY): a comparison
+# cell for the BIRD Mini-Dev table (minidev/matrix.sh). The same settings as cells/k2.toml; only
+# the model, the route and the spending cap differ. The engine comes from the suite, not the cell.
+name = "K2-opus"
+description = "EKOS K2 + evidence, Claude Opus 5.5 via the Anthropic API"
+context = "ekos-pack"
+evidence = true
+value-lookup = true
+few-shot = 0
+n = 1
+r = 1
+max-tokens = 4096
+ves-iterations = 3
+timeout-seconds = 30
+profiles = true
+profile-version = 2
+value-lookup-version = 2
+prompt = "ekos-v1"
+result-checks = false
+vary-context = false
+strategy = "agent"
+verify = true
+checks = ["E000", "P001", "P002", "P003", "P004", "P005", "L001", "L003", "L004", "L005", "L006", "L007", "L008"]
+
+[llm]
+provider = "anthropic"
+model = "claude-opus-5-5"
+api-key-env = "ANTHROPIC_API_KEY"
+# EKOS RFC 0273 (1.8.3): the schema part of the prompt is cached by Anthropic's API and shared
+# by every question on the same database; later turns of a question reuse the conversation. The
+# model reads the same text, and cached input is billed at the cache price below.
+prompt-cache = true
+# Mini-Dev's 500 questions cost about $57 per edition at the rate measured for Sonnet 5.5 (twice
+# its price); the run stops by itself at the cap.
+budget-usd = 70.0
+
+# Anthropic's list price, per million tokens; cache writes (5 minutes) are 1.25 × input.
+# EKOS's built-in table holds OpenCode Zen's prices.
+[llm.prices."claude-opus-5-5"]
+input = 4.0
+output = 20.0
+cache-read = 0.20
+cache-write = 5.0

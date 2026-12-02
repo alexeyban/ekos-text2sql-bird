@@ -9,7 +9,8 @@
 #
 #   # BIRD Mini-Dev on PostgreSQL or MySQL (EKOS RFC 0271/0272), with the server beside it:
 #   docker compose -f docker-compose.pg.yml run --rm bird minidev-pg 20
-#   docker compose -f docker-compose.mysql.yml run --rm bird minidev-mysql 20
+#   docker compose -f docker-compose.minidev.yml run --rm bird minidev-mysql 20
+#   docker compose -f docker-compose.minidev.yml run --rm bird minidev-matrix 100   # the whole table
 #
 #   # a full run on given files (BIRD's test set):
 #   docker run --rm -e OPENCODE_API_KEY \
@@ -25,7 +26,7 @@ ARG EKOS_VERSION=1.3.0
 ARG EKOS_SHA256=c0358a8187cac55ec0c7af4ae3e5e6fd617614f9ba2ba310184a20eacbbc86b9
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl unzip postgresql-client default-mysql-client \
+ && apt-get install -y --no-install-recommends ca-certificates curl unzip postgresql-client default-mysql-client python3 \
  && rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; \
@@ -45,5 +46,6 @@ COPY fetch-minidev.sh ./
 COPY pg/ ./pg/
 COPY mysql/ ./mysql/
 COPY sqlite/ ./sqlite/
+COPY minidev/matrix.sh minidev/table.py ./minidev/
 
 ENTRYPOINT ["/opt/ekos-bird/entrypoint.sh"]

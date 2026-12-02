@@ -1,6 +1,6 @@
 # Repeating the run, step by step
 
-Seven runs are described here:
+Eight runs are described here:
 
 - **A. The test run**: predictions for a BIRD question file whose gold SQL is not given
   (`test.json`). This is what BIRD's team runs.
@@ -12,6 +12,8 @@ Seven runs are described here:
   Sonnet 5.5 through Anthropic's API.
 - **F. BIRD Mini-Dev on MySQL**: the same on the MySQL edition.
 - **G. BIRD Mini-Dev on SQLite**: the same on the SQLite edition, no server.
+- **H. The Mini-Dev table**: Claude Haiku, Sonnet and Opus 5.5 on all three editions, with the
+  table built from the reports.
 
 A to D use the same EKOS release (1.3.0). E needs EKOS 1.8.1 or later (EKOS RFC 0271:
 PostgreSQL in `ekos eval bench`). `docker-compose.pg.yml` builds an image `ekos-bird-pg` with
@@ -265,9 +267,9 @@ other run (section A.5).
 
 ## F. BIRD Mini-Dev on MySQL
 
-The same 500 questions with MySQL gold SQL, on a MySQL 8.4 server (EKOS RFC 0272). It needs an
-EKOS release with RFC 0272, newer than 1.8.1. Until that release, run it without Docker and give
-`EKOS_BIN` a build of EKOS's `main`.
+The same 500 questions with MySQL gold SQL, on a MySQL 8.4 server (EKOS RFC 0272, from EKOS
+1.8.2). With Docker, `docker-compose.minidev.yml` (section H) starts the server and runs it:
+`docker compose -f docker-compose.minidev.yml run --rm bird minidev-mysql 20`. Without Docker:
 
 ```bash
 export MYSQL_ADMIN_URL=mysql://root:<password>@localhost:3306
@@ -295,6 +297,41 @@ sqlite/minidev.sh 20 ./minidev-sqlite        # a scored sample; `all` for the 50
 ```
 
 `fetch-minidev.sh <sqlite|mysql|postgresql> <dir>` is the download step of all three runs.
+
+## H. The Mini-Dev table: three models × three editions
+
+One command runs EKOS K2 with Claude Haiku 5.5, Sonnet 5.5 and Opus 5.5 on SQLite, MySQL and
+PostgreSQL. It writes the table `Model | SQLite | MySQL | PostgreSQL | Overall` from the run
+reports.
+
+```bash
+export ANTHROPIC_API_KEY=...
+PREPARE_ONLY=1 docker compose -f docker-compose.minidev.yml run --rm bird minidev-matrix 100   # no model call
+docker compose -f docker-compose.minidev.yml run --rm bird minidev-matrix 100   # 100 questions per cell
+docker compose -f docker-compose.minidev.yml run --rm bird minidev-matrix all   # all 500 per cell
+```
+
+Choose a subset with `-e MODELS="haiku sonnet" -e EDITIONS="mysql"`. Without Docker:
+`minidev/matrix.sh 100 ./minidev-matrix`, with `PG_ADMIN_URL` and `MYSQL_ADMIN_URL` set.
+
+| | |
+|---|---|
+| Cells | `cells/k2-haiku-anthropic.toml`, `cells/k2-sonnet-anthropic.toml`, `cells/k2-opus-anthropic.toml`: the submission's method; only the model differs. Prompt caching on (EKOS RFC 0273) |
+| Questions | the same fixed sample of N in every cell (or all 500), so the cells compare question for question |
+| Resume | run the same command again: each cell continues from its checkpoint and nothing answered is paid for twice |
+| Caps | per cell: Haiku $8, Sonnet $30, Opus $70; a cell that stops at its cap is marked ‡ in the table |
+| Table | `demo/minidev-matrix/results/README.md`, built by `minidev/table.py` from the reports only; a cell with no report is "—" |
+| Overall | correct answers over every question answered in the row's three editions |
+
+Estimated cost before prompt caching, from the measured runs:
+
+| Model | Per question | 100 per edition × 3 | 500 per edition × 3 |
+|---|---|---|---|
+| Haiku 5.5 | ~$0.003 | ~$1 | ~$5 |
+| Sonnet 5.5 | ~$0.057 | ~$17 | ~$85 |
+| Opus 5.5 | ~$0.11 | ~$34 | ~$170 |
+
+Prompt caching is expected to roughly halve these; the reports show what was billed.
 
 ## What leaves the machine
 

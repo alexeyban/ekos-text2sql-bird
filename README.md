@@ -472,6 +472,7 @@ received are also served from the local cache. Nothing is paid for twice.
 | `pg/load-minidev.sh`, `pg/minidev.sh`, `docker-compose.pg.yml` | BIRD Mini-Dev on PostgreSQL: load (one schema per database, a read-only role), run; REPRODUCE.md section E |
 | `mysql/load-minidev.sh`, `mysql/minidev.sh` | BIRD Mini-Dev on MySQL: load (one database per BIRD database, a SELECT-only user), run; REPRODUCE.md section F |
 | `sqlite/minidev.sh` | BIRD Mini-Dev on SQLite; REPRODUCE.md section G |
+| `minidev/matrix.sh`, `minidev/table.py`, `docker-compose.minidev.yml`, `cells/k2-{haiku,sonnet,opus}-anthropic.toml` | The Mini-Dev table: Haiku, Sonnet and Opus 5.5 × SQLite, MySQL and PostgreSQL, and the table built from the reports; REPRODUCE.md section H |
 | `REPRODUCE.md` | The step-by-step guide |
 
 ## Data handling

@@ -85,6 +85,16 @@ replies here. Raise `budget-usd` in the cell for headroom.
 Configuration hash `5072af3c3354`; prompt hash `8bff895880e1` (the submission's prompt). Scored
 locally with EKOS's scorer.
 
+## Code
+
+| What | Where |
+|---|---|
+| The run (download, load, answer, score) | [`pg/minidev.sh`](../../pg/minidev.sh) → [`run.sh`](../../run.sh); in Docker [`docker-compose.pg.yml`](../../docker-compose.pg.yml) |
+| Loading BIRD's PostgreSQL dump (one schema per database, a SELECT-only role) | [`pg/load-minidev.sh`](../../pg/load-minidev.sh) |
+| The cell (method and model) | [`cells/k2-sonnet-anthropic.toml`](../../cells/k2-sonnet-anthropic.toml). This sample ran before prompt caching was added to the cell (configuration hash `5072af3c3354`) |
+| The evaluator: execution on PostgreSQL, EX / Soft-F1 / R-VES, values compared as BIRD's psycopg2 scorer compares them | EKOS 1.8.1, [`crates/evals/src/bench/pgexec.rs`](https://github.com/alexeyban/EKOS/blob/v1.8.1/ekos/crates/evals/src/bench/pgexec.rs), [`sqlexec.rs`](https://github.com/alexeyban/EKOS/blob/v1.8.1/ekos/crates/evals/src/bench/sqlexec.rs), [`bird.rs`](https://github.com/alexeyban/EKOS/blob/v1.8.1/ekos/crates/evals/src/bench/bird.rs) |
+| The design | [EKOS RFC 0271](https://github.com/alexeyban/EKOS/blob/v1.8.1/ekos/docs/rfcs/0271-bird-on-postgresql.md) |
+
 ## Repeat it
 
 ```bash

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # BIRD Mini-Dev on SQLite, end to end:
 #
-#   sqlite/minidev.sh [N|all] [dir]        defaults: all, ./minidev-sqlite
+#   sqlite/minidev.sh [N|all] [dir] [out]        defaults: all, ./minidev-sqlite; out defaults to <dir>/output-<N>
 #
 #   1. fetch-minidev.sh sqlite <dir>: the questions, the package, the SQLite files and the column
 #      descriptions;
@@ -19,7 +19,8 @@ unset PG_URL MYSQL_URL
 
 "$HERE/fetch-minidev.sh" sqlite "$DIR"
 
+OUT=${3:-$DIR/output-$N}
 if [ "$N" = "all" ]; then
-  exec "$HERE/run.sh" "$DIR/mini_dev_sqlite.jsonl" "$DIR/databases" "$DIR/output-all"
+  exec "$HERE/run.sh" "$DIR/mini_dev_sqlite.jsonl" "$DIR/databases" "$OUT"
 fi
-SAMPLE=$N exec "$HERE/run.sh" "$DIR/mini_dev_sqlite.jsonl" "$DIR/databases" "$DIR/output-$N"
+SAMPLE=$N exec "$HERE/run.sh" "$DIR/mini_dev_sqlite.jsonl" "$DIR/databases" "$OUT"

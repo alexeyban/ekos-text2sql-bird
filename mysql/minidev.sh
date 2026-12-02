@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # BIRD Mini-Dev on MySQL, end to end (EKOS RFC 0272):
 #
-#   mysql/minidev.sh [N|all] [dir]        defaults: all, ./minidev-mysql
+#   mysql/minidev.sh [N|all] [dir] [out]        defaults: all, ./minidev-mysql; out defaults to <dir>/output-<N>
 #
 #   1. fetch-minidev.sh mysql <dir>: the questions, the package and the column descriptions;
 #   2. mysql/load-minidev.sh: the dump into the server MYSQL_ADMIN_URL names, one database per
@@ -43,7 +43,8 @@ fi
 export MYSQL_URL="mysql://bird_reader:${PW}@${MYSQL_HOST}:${MYSQL_TCP_PORT}"
 unset MYSQL_ADMIN_URL MYSQL_PWD MYSQL_USER
 
+OUT=${3:-$DIR/output-$N}
 if [ "$N" = "all" ]; then
-  exec "$HERE/run.sh" "$DIR/mini_dev_mysql.jsonl" "$DIR/databases" "$DIR/output-all"
+  exec "$HERE/run.sh" "$DIR/mini_dev_mysql.jsonl" "$DIR/databases" "$OUT"
 fi
-SAMPLE=$N exec "$HERE/run.sh" "$DIR/mini_dev_mysql.jsonl" "$DIR/databases" "$DIR/output-$N"
+SAMPLE=$N exec "$HERE/run.sh" "$DIR/mini_dev_mysql.jsonl" "$DIR/databases" "$OUT"

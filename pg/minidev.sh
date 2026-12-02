@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # BIRD Mini-Dev on PostgreSQL, end to end (EKOS RFC 0271):
 #
-#   pg/minidev.sh [N|all] [dir]        defaults: all, ./minidev-pg
+#   pg/minidev.sh [N|all] [dir] [out]        defaults: all, ./minidev-pg; out defaults to <dir>/output-<N>
 #
 #   1. fetch-minidev.sh postgresql <dir>: the questions, the package and the column descriptions;
 #   2. pg/load-minidev.sh: the dump into the server PG_ADMIN_URL names, one schema per database,
@@ -37,7 +37,8 @@ HOSTPART=$(printf '%s' "$PG_ADMIN_URL" | sed -E 's#^postgres(ql)?://([^@/]*@)?([
 export PG_URL="postgresql://bird_reader:${PW}@${HOSTPART}/bird"
 unset PG_ADMIN_URL MYSQL_URL
 
+OUT=${3:-$DIR/output-$N}
 if [ "$N" = "all" ]; then
-  exec "$HERE/run.sh" "$DIR/mini_dev_postgresql.jsonl" "$DIR/databases" "$DIR/output-all"
+  exec "$HERE/run.sh" "$DIR/mini_dev_postgresql.jsonl" "$DIR/databases" "$OUT"
 fi
-SAMPLE=$N exec "$HERE/run.sh" "$DIR/mini_dev_postgresql.jsonl" "$DIR/databases" "$DIR/output-$N"
+SAMPLE=$N exec "$HERE/run.sh" "$DIR/mini_dev_postgresql.jsonl" "$DIR/databases" "$OUT"
