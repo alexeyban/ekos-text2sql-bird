@@ -1,6 +1,6 @@
 # Repeating the run, step by step
 
-Five runs are described here:
+Seven runs are described here:
 
 - **A. The test run**: predictions for a BIRD question file whose gold SQL is not given
   (`test.json`). This is what BIRD's team runs.
@@ -10,6 +10,8 @@ Five runs are described here:
 - **D. The Sonnet 5.5 comparison**: the same method on a larger model, on 300 dev questions.
 - **E. BIRD Mini-Dev on PostgreSQL**: the same method on BIRD's PostgreSQL edition, with Claude
   Sonnet 5.5 through Anthropic's API.
+- **F. BIRD Mini-Dev on MySQL**: the same on the MySQL edition.
+- **G. BIRD Mini-Dev on SQLite**: the same on the SQLite edition, no server.
 
 A to D use the same EKOS release (1.3.0). E needs EKOS 1.8.1 or later (EKOS RFC 0271:
 PostgreSQL in `ekos eval bench`). `docker-compose.pg.yml` builds an image `ekos-bird-pg` with
@@ -244,7 +246,7 @@ pg/minidev.sh all ./minidev-pg
 
 What happens:
 
-1. `pg/fetch-minidev.sh` downloads the question file and `minidev.zip` (3.5 GB) and checks them
+1. `fetch-minidev.sh postgresql` downloads the question file and `minidev.zip` (3.5 GB) and checks them
    against pinned SHA-256s. It unpacks only the column descriptions.
 2. `pg/load-minidev.sh` (about 30 seconds) does three things:
    - restores the dump into a database `bird`;
@@ -258,6 +260,39 @@ What happens:
 The run stops by itself at $30. Mini-Dev's questions are mostly "challenging" (460 of 500), so the
 result is not comparable with the dev-set figures. The run resumes after an interruption like any
 other run (section A.5).
+
+## F. BIRD Mini-Dev on MySQL
+
+The same 500 questions with MySQL gold SQL, on a MySQL 8.4 server (EKOS RFC 0272). It needs an
+EKOS release with RFC 0272, newer than 1.8.1. Until that release, run it without Docker and give
+`EKOS_BIN` a build of EKOS's `main`.
+
+```bash
+export MYSQL_ADMIN_URL=mysql://root:<password>@localhost:3306
+PREPARE_ONLY=1 mysql/minidev.sh all ./minidev-mysql       # download, load, compile: no model call
+export ANTHROPIC_API_KEY=...
+mysql/minidev.sh all ./minidev-mysql
+```
+
+- **The server** must have been created with `--lower-case-table-names=1`. The dump names tables in
+  mixed case, and BIRD's gold SQL was written where table names are case-insensitive. The loader
+  refuses a server without it.
+- **The loader** (`mysql/load-minidev.sh`, about 2 minutes) restores the dump, moves each table
+  into a database named after its BIRD database, and creates `bird_reader` with `SELECT` only.
+- **The run** connects as `bird_reader`, in `utf8mb4`, as BIRD's own MySQL scorer (pymysql) does.
+- **One gold query cannot be scored.** Question 486's gold query took 59 seconds on our machine,
+  past the 30-second limit, so the question counts as wrong for every system.
+
+## G. BIRD Mini-Dev on SQLite
+
+No server: the package's `.sqlite` files are opened read-only.
+
+```bash
+export ANTHROPIC_API_KEY=...
+sqlite/minidev.sh 20 ./minidev-sqlite        # a scored sample; `all` for the 500 questions
+```
+
+`fetch-minidev.sh <sqlite|mysql|postgresql> <dir>` is the download step of all three runs.
 
 ## What leaves the machine
 

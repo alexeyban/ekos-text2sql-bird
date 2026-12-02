@@ -3,7 +3,7 @@
 #
 #   pg/minidev.sh [N|all] [dir]        defaults: all, ./minidev-pg
 #
-#   1. pg/fetch-minidev.sh <dir>: the questions, the package and the column descriptions;
+#   1. fetch-minidev.sh postgresql <dir>: the questions, the package and the column descriptions;
 #   2. pg/load-minidev.sh: the dump into the server PG_ADMIN_URL names, one schema per database,
 #      and the read-only role bird_reader (skipped when the database bird is already loaded);
 #   3. run.sh over the 500 questions (or a fixed sample of N), as bird_reader. The gold SQL is in
@@ -22,7 +22,7 @@ DIR=${2:-./minidev-pg}
 PW=${BIRD_READER_PASSWORD:-bird_reader}
 export CELL=${CELL:-$HERE/cells/k2-sonnet-anthropic.toml}
 
-"$HERE/pg/fetch-minidev.sh" "$DIR"
+"$HERE/fetch-minidev.sh" postgresql "$DIR"
 
 BIRD_URL=$(printf '%s' "$PG_ADMIN_URL" | sed -E 's#^(postgres(ql)?://[^/]+)/[^?]*#\1/bird#')
 loaded=$(psql "$BIRD_URL" -qAt -c "SELECT count(*) FROM pg_namespace WHERE nspname = 'financial'" 2>/dev/null || echo 0)
@@ -35,7 +35,7 @@ fi
 # The run connects as the read-only role, never as the administrator.
 HOSTPART=$(printf '%s' "$PG_ADMIN_URL" | sed -E 's#^postgres(ql)?://([^@/]*@)?([^/?]+).*#\3#')
 export PG_URL="postgresql://bird_reader:${PW}@${HOSTPART}/bird"
-unset PG_ADMIN_URL
+unset PG_ADMIN_URL MYSQL_URL
 
 if [ "$N" = "all" ]; then
   exec "$HERE/run.sh" "$DIR/mini_dev_postgresql.jsonl" "$DIR/databases" "$DIR/output-all"

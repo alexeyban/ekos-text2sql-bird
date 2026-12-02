@@ -7,3 +7,5 @@ output/
 demo/
 bird-dev/
 minidev-pg/
+minidev-mysql/
+minidev-sqlite/

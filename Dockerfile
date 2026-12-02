@@ -7,8 +7,9 @@
 #   # a quick scored run on BIRD's public dev set (downloads it once into ./demo):
 #   docker run --rm -e OPENCODE_API_KEY -v "$PWD/demo":/data ekos-bird demo 20
 #
-#   # BIRD Mini-Dev on PostgreSQL (EKOS RFC 0271), with a PostgreSQL server beside it:
+#   # BIRD Mini-Dev on PostgreSQL or MySQL (EKOS RFC 0271/0272), with the server beside it:
 #   docker compose -f docker-compose.pg.yml run --rm bird minidev-pg 20
+#   docker compose -f docker-compose.mysql.yml run --rm bird minidev-mysql 20
 #
 #   # a full run on given files (BIRD's test set):
 #   docker run --rm -e OPENCODE_API_KEY \
@@ -24,7 +25,7 @@ ARG EKOS_VERSION=1.3.0
 ARG EKOS_SHA256=c0358a8187cac55ec0c7af4ae3e5e6fd617614f9ba2ba310184a20eacbbc86b9
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl unzip postgresql-client \
+ && apt-get install -y --no-install-recommends ca-certificates curl unzip postgresql-client default-mysql-client \
  && rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; \
@@ -40,6 +41,9 @@ RUN set -eux; \
 WORKDIR /opt/ekos-bird
 COPY run.sh demo.sh fetch-dev.sh entrypoint.sh ./
 COPY cells/ ./cells/
+COPY fetch-minidev.sh ./
 COPY pg/ ./pg/
+COPY mysql/ ./mysql/
+COPY sqlite/ ./sqlite/
 
 ENTRYPOINT ["/opt/ekos-bird/entrypoint.sh"]
