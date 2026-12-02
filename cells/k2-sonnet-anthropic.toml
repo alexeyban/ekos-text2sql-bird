@@ -1,0 +1,40 @@
+# The K2 method on Claude Sonnet 5.5 through Anthropic's API (ANTHROPIC_API_KEY): a comparison
+# cell, not the submission. The same settings as cells/k2.toml; only the model, the route and the
+# spending cap differ. Used for BIRD Mini-Dev on PostgreSQL (pg/minidev.sh); it runs on SQLite
+# as well — the database engine comes from the suite, not the cell.
+name = "K2-sonnet"
+description = "EKOS K2 + evidence, Claude Sonnet 5.5 via the Anthropic API"
+context = "ekos-pack"
+evidence = true
+value-lookup = true
+few-shot = 0
+n = 1
+r = 1
+max-tokens = 4096
+ves-iterations = 3
+timeout-seconds = 30
+profiles = true
+profile-version = 2
+value-lookup-version = 2
+prompt = "ekos-v1"
+result-checks = false
+vary-context = false
+strategy = "agent"
+verify = true
+checks = ["E000", "P001", "P002", "P003", "P004", "P005", "L001", "L003", "L004", "L005", "L006", "L007", "L008"]
+
+[llm]
+provider = "anthropic"
+model = "claude-sonnet-5-5"
+api-key-env = "ANTHROPIC_API_KEY"
+# Mini-Dev's 500 questions cost about $24 at the dev rate ($0.048 a question); the run stops by
+# itself at the cap.
+budget-usd = 30.0
+
+# Anthropic's list price: $2 / $10 per million tokens, cache reads $0.10, cache writes
+# (5 minutes) 1.25 × input. EKOS's built-in table holds OpenCode Zen's prices.
+[llm.prices."claude-sonnet-5-5"]
+input = 2.0
+output = 10.0
+cache-read = 0.10
+cache-write = 2.50

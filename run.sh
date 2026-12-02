@@ -7,9 +7,13 @@
 #   questions.json  BIRD's test.json (or dev.json): question_id, db_id, question, evidence, SQL.
 #                   SQL may be empty: questions are predicted, never scored without a gold SQL.
 #   databases_dir   one folder per database: <db>/<db>.sqlite and <db>/database_description/*.csv
+#                   (with PG_URL, only <db>/database_description/*.csv: the data is on the server)
 #   out_dir         default ./output — predictions, logs, the run report and its checkpoint
 #
 #   PREPARE_ONLY=1  stop after reading the databases: no model call, no key needed.
+#   PG_URL=<url>     the databases are schemas of a PostgreSQL server, one per db_id, read through
+#                   a SELECT-only role (EKOS RFC 0271; pg/load-minidev.sh loads BIRD Mini-Dev so).
+#                   The URL stays in the environment: it is never written to a file.
 #   SAMPLE=<N>       answer a fixed sample of N questions, spread over the databases, instead of
 #                   all of them: a quick check that costs about $0.002 per question. Use a
 #                   separate out_dir for a sample.
@@ -63,11 +67,17 @@ mkdir -p "$SUITE/configs"
 ln -sfn "$QUESTIONS" "$SUITE/questions.json"
 ln -sfn "$DATABASES" "$SUITE/databases"
 cp "$CELL" "$SUITE/configs/k2.toml"
-cat > "$SUITE/suite.toml" <<'TOML'
+if [ -n "${PG_URL:-}" ]; then
+  DIALECT=postgres
+  echo "   engine:    PostgreSQL (PG_URL)"
+else
+  DIALECT=sqlite
+fi
+cat > "$SUITE/suite.toml" <<TOML
 name = "bird-submission"
 adapter = "bird"
 version = "BIRD (local input)"
-dialect = "sqlite"
+dialect = "$DIALECT"
 new-dev = false
 
 [questions]
@@ -80,6 +90,9 @@ file = "databases"
 seed = 244
 tune-fraction = 0.0
 TOML
+if [ "$DIALECT" = postgres ]; then
+  printf '\n[postgres]\nurl-env = "PG_URL"\n' >> "$SUITE/suite.toml"
+fi
 
 # Every command keeps its state under out_dir: the EKOS home and the project ledgers built from
 # each database, the model-answer cache and the usage log.

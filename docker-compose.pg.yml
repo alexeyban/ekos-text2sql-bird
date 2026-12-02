@@ -1,0 +1,40 @@
+# BIRD Mini-Dev on PostgreSQL (EKOS RFC 0271): a PostgreSQL 16 server and the run beside it.
+#
+#   export ANTHROPIC_API_KEY=...
+#   docker compose -f docker-compose.pg.yml run --rm bird minidev-pg 20     # a scored sample
+#   docker compose -f docker-compose.pg.yml run --rm bird minidev-pg all    # all 500 questions
+#   docker compose -f docker-compose.pg.yml down -v                         # remove the server
+#
+# The package, questions and results are kept in ./demo/minidev-pg. The run connects as the
+# read-only role bird_reader; only the loader uses the administrator.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${BIRD_PG_ADMIN_PASSWORD:-bird-admin}
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "max_wal_size=4GB"]
+    shm_size: 1g
+    volumes:
+      - bird-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+
+  bird:
+    build: .
+    image: ekos-bird
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CELL: ${CELL:-cells/k2-sonnet-anthropic.toml}
+      PREPARE_ONLY: ${PREPARE_ONLY:-}
+      PG_ADMIN_URL: postgresql://postgres:${BIRD_PG_ADMIN_PASSWORD:-bird-admin}@postgres:5432/postgres
+      BIRD_READER_PASSWORD: ${BIRD_READER_PASSWORD:-bird_reader}
+    volumes:
+      - ./demo:/data
+
+volumes:
+  bird-pg:

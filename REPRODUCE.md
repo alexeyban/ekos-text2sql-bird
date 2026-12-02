@@ -1,6 +1,6 @@
 # Repeating the run, step by step
 
-Four runs are described here:
+Five runs are described here:
 
 - **A. The test run**: predictions for a BIRD question file whose gold SQL is not given
   (`test.json`). This is what BIRD's team runs.
@@ -8,8 +8,12 @@ Four runs are described here:
   the public dev set.
 - **C. The quick demo**: a scored sample of the dev set in a few minutes, for about $0.04.
 - **D. The Sonnet 5.5 comparison**: the same method on a larger model, on 300 dev questions.
+- **E. BIRD Mini-Dev on PostgreSQL**: the same method on BIRD's PostgreSQL edition, with Claude
+  Sonnet 5.5 through Anthropic's API.
 
-All use the same method and the same EKOS release (1.3.0). None needs a GPU.
+A to D use the same EKOS release (1.3.0). E needs a newer EKOS (EKOS RFC 0271: PostgreSQL in
+`ekos eval bench`); until that is released, give `EKOS_BIN` a build of EKOS's `main`. None needs
+a GPU.
 
 ## What you need
 
@@ -207,6 +211,51 @@ Expected: about 74% EX on 300 questions, about $15 and 40 minutes
 ([dev/sonnet-300/](dev/sonnet-300/): 74.33%, 95% CI 69.67–79.33). The cell stops by itself at
 $20. `SAMPLE=300` always picks the same 300 questions, so the result can be compared with the
 Haiku answers to the same questions.
+
+## E. BIRD Mini-Dev on PostgreSQL
+
+BIRD Mini-Dev 1024 has a PostgreSQL edition:
+
+- 500 questions with PostgreSQL gold SQL;
+- a `pg_dump` of the 11 databases inside BIRD's `minidev.zip`.
+
+This run answers the questions with the K2 method on Claude Sonnet 5.5
+(`cells/k2-sonnet-anthropic.toml`) and scores them against the gold SQL. The scoring compares
+values as BIRD's own PostgreSQL scorer does (psycopg2).
+
+With Docker, the server included:
+
+```bash
+export ANTHROPIC_API_KEY=...
+docker compose -f docker-compose.pg.yml run --rm bird minidev-pg 20    # a scored sample
+docker compose -f docker-compose.pg.yml run --rm bird minidev-pg all   # all 500 questions
+```
+
+Against your own PostgreSQL server (Linux, `psql` installed):
+
+```bash
+export PG_ADMIN_URL=postgresql://postgres:<password>@localhost:5432/postgres
+PREPARE_ONLY=1 pg/minidev.sh all ./minidev-pg       # download, load, compile: no model call
+export ANTHROPIC_API_KEY=...
+pg/minidev.sh all ./minidev-pg
+```
+
+What happens:
+
+1. `pg/fetch-minidev.sh` downloads the question file and `minidev.zip` (3.5 GB) and checks them
+   against pinned SHA-256s. It unpacks only the column descriptions.
+2. `pg/load-minidev.sh` (about 30 seconds) does three things:
+   - restores the dump into a database `bird`;
+   - moves each table into a schema named after its BIRD database;
+   - creates `bird_reader`, a role that can only `SELECT`.
+
+   The administrator URL is used for this step only.
+3. `run.sh` with `PG_URL` set connects as `bird_reader` and runs each question in its own
+   database's schema. EKOS refuses to run as a role that can write.
+
+The run stops by itself at $30. Mini-Dev's questions are mostly "challenging" (460 of 500), so the
+result is not comparable with the dev-set figures. The run resumes after an interruption like any
+other run (section A.5).
 
 ## What leaves the machine
 

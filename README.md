@@ -442,6 +442,8 @@ received are also served from the local cache. Nothing is paid for twice.
 | `cells/k2-sonnet.toml` | The same method on Claude Sonnet 5.5: a comparison, not the submission |
 | `dev/` | The dev predictions and results of both runs |
 | `dev/sonnet-300/` | The Sonnet 5.5 comparison: predictions and results on the 300-question sample |
+| `cells/k2-sonnet-anthropic.toml` | The same method on Claude Sonnet 5.5 through Anthropic's API (used for Mini-Dev on PostgreSQL) |
+| `pg/fetch-minidev.sh`, `pg/load-minidev.sh`, `pg/minidev.sh`, `docker-compose.pg.yml` | BIRD Mini-Dev on PostgreSQL: download, load (one schema per database, a read-only role), run; see REPRODUCE.md section E |
 | `REPRODUCE.md` | The step-by-step guide |
 
 ## Data handling
