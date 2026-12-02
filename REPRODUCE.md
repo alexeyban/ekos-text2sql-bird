@@ -11,9 +11,10 @@ Five runs are described here:
 - **E. BIRD Mini-Dev on PostgreSQL**: the same method on BIRD's PostgreSQL edition, with Claude
   Sonnet 5.5 through Anthropic's API.
 
-A to D use the same EKOS release (1.3.0). E needs a newer EKOS (EKOS RFC 0271: PostgreSQL in
-`ekos eval bench`); until that is released, give `EKOS_BIN` a build of EKOS's `main`. None needs
-a GPU.
+A to D use the same EKOS release (1.3.0). E needs EKOS 1.8.1 or later (EKOS RFC 0271:
+PostgreSQL in `ekos eval bench`). `docker-compose.pg.yml` builds an image `ekos-bird-pg` with
+1.8.1, checked against its SHA-256; without Docker, give `EKOS_BIN` a 1.8.1 binary. None needs a
+GPU.
 
 ## What you need
 
@@ -231,9 +232,10 @@ docker compose -f docker-compose.pg.yml run --rm bird minidev-pg 20    # a score
 docker compose -f docker-compose.pg.yml run --rm bird minidev-pg all   # all 500 questions
 ```
 
-Against your own PostgreSQL server (Linux, `psql` installed):
+Against your own PostgreSQL server (Linux, `psql` installed, an EKOS 1.8.1 binary):
 
 ```bash
+export EKOS_BIN=/path/to/ekos-1.8.1/ekos
 export PG_ADMIN_URL=postgresql://postgres:<password>@localhost:5432/postgres
 PREPARE_ONLY=1 pg/minidev.sh all ./minidev-pg       # download, load, compile: no model call
 export ANTHROPIC_API_KEY=...

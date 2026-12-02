@@ -22,8 +22,14 @@ services:
       retries: 30
 
   bird:
-    build: .
-    image: ekos-bird
+    # BIRD on PostgreSQL needs EKOS 1.8.1 or later (RFC 0271). The default image stays on 1.3.0,
+    # the release of the BIRD submission, so this one is built under its own name.
+    build:
+      context: .
+      args:
+        EKOS_VERSION: "1.8.1"
+        EKOS_SHA256: "12043135a076452a3cb4ba49e24b91ab4c85c2de20fa0dc59b42135d5d58c862"
+    image: ekos-bird-pg
     depends_on:
       postgres:
         condition: service_healthy
