@@ -185,29 +185,26 @@ spread over all 11 databases (`SAMPLE=300`). The table compares both models on e
   questions. Haiku's 66.0% on this sample against 66.23% on the full set suggests the sample
   is not an easy one.
 
-### BIRD Mini-Dev on PostgreSQL: a first sample with Claude Sonnet 5.5
+### BIRD Mini-Dev: SQLite, MySQL and PostgreSQL with Claude Sonnet 5.5
 
-BIRD Mini-Dev 1024 has a PostgreSQL edition: 500 questions with PostgreSQL gold SQL, over BIRD's
-own `pg_dump` of the data. EKOS 1.8.1 runs it (EKOS RFC 0271). The data is read by a SELECT-only
-role, and values are compared as BIRD's psycopg2 scorer compares them.
+BIRD Mini-Dev 1024 asks the same 500 questions in three editions, each with its own engine and
+gold SQL. EKOS K2 with Claude Sonnet 5.5 answered all 500 in each edition on 2026-12-02
+(EKOS 1.8.3):
 
-The first scored run is a 20-question sample with the K2 method on Claude Sonnet 5.5
-(`cells/k2-sonnet-anthropic.toml`, Anthropic's API):
+| Model | SQLite | MySQL | PostgreSQL | Overall |
+|---|---|---|---|---|
+| EKOS + Claude Sonnet 5.5 | **92.2** | **84.8** | **88.0** | **88.3** (1,325 of 1,500) |
 
-| On 20 Mini-Dev PostgreSQL questions (17 "challenging") | |
-|---|---|
-| EX | **85.0%** (17 of 20; 95% CI 70.0–100.0) |
-| Soft-F1 / R-VES | 88.65% / 79.74 |
-| Executed on PostgreSQL | 100% |
-| Cost | $1.13 ($0.057 a question), 22,188 input tokens a question |
+- **Cost:** $30.78 for all 1,500 questions ($0.021 a question).
+  - 91.6% of the input was read from Anthropic's prompt cache (EKOS RFC 0273).
+  - Without the cache, the same run would have cost about $89.
+- **Mini-Dev was used to tune EKOS, on its SQLite questions.** None of these is a held-out figure;
+  the SQLite one is the most optimistic.
+- **Not comparable with the dev results above:** Mini-Dev 1024 is 92% "challenging".
 
-- **This is a smoke test.** Its interval is 30 points wide, and it is not a Mini-Dev score.
-- **It is not comparable with the dev rows above:** Mini-Dev's PostgreSQL edition is 92%
-  "challenging".
-- **The full 500-question run has not been made.** At this rate it would cost about $28.
-
-Details, predictions and the per-question report: [minidev/postgresql-sonnet-20/](minidev/postgresql-sonnet-20/).
-How to run it: [REPRODUCE.md](REPRODUCE.md), section E.
+Full results, predictions, per-question reports and code links:
+[minidev/results/](minidev/results/). An earlier 20-question PostgreSQL sample, made before
+prompt caching: [minidev/postgresql-sonnet-20/](minidev/postgresql-sonnet-20/).
 
 ## How the SQL is generated
 
@@ -466,7 +463,8 @@ received are also served from the local cache. Nothing is paid for twice.
 | `cells/k2-sonnet.toml` | The same method on Claude Sonnet 5.5: a comparison, not the submission |
 | `dev/` | The dev predictions and results of both runs |
 | `dev/sonnet-300/` | The Sonnet 5.5 comparison: predictions and results on the 300-question sample |
-| `minidev/postgresql-sonnet-20/` | BIRD Mini-Dev on PostgreSQL with Sonnet 5.5: the 20-question sample, predictions and results |
+| `minidev/results/` | BIRD Mini-Dev, all three editions × 500 questions with Sonnet 5.5: the table, predictions, per-question reports |
+| `minidev/postgresql-sonnet-20/` | BIRD Mini-Dev on PostgreSQL with Sonnet 5.5: the earlier 20-question sample |
 | `cells/k2-sonnet-anthropic.toml` | The same method on Claude Sonnet 5.5 through Anthropic's API (used for Mini-Dev on PostgreSQL) |
 | `fetch-minidev.sh` | Downloads one BIRD Mini-Dev edition (SQLite, MySQL or PostgreSQL), checked against pinned SHA-256 sums |
 | `pg/load-minidev.sh`, `pg/minidev.sh`, `docker-compose.pg.yml` | BIRD Mini-Dev on PostgreSQL: load (one schema per database, a read-only role), run; REPRODUCE.md section E |

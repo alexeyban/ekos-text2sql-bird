@@ -331,7 +331,9 @@ Estimated cost before prompt caching, from the measured runs:
 | Sonnet 5.5 | ~$0.057 | ~$17 | ~$85 |
 | Opus 5.5 | ~$0.11 | ~$34 | ~$170 |
 
-Prompt caching is expected to roughly halve these; the reports show what was billed.
+Measured with prompt caching: Sonnet 5.5 on all 500 questions of all three editions cost $30.78
+($0.021 a question, about a third of the estimate above). See
+[minidev/results/](minidev/results/).
 
 ## What leaves the machine
 
