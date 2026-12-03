@@ -6,17 +6,18 @@ can use to repeat the result: one Docker image, one command.
 
 | | |
 |---|---|
-| **Result** | **66.23% EX** on BIRD dev (New Dev 2025-11-06, all 1,534 questions; 95% CI 63.89–68.64) |
+| **Test result** | **70.15% EX on the BIRD test set** (1,789 questions), evaluated by BIRD's team on 2026-12-01. Soft-F1 71.79, R-VES 62.00 |
+| Dev result | 66.23% EX on BIRD dev (New Dev 2025-11-06, all 1,534 questions; 95% CI 63.89–68.64), scored locally |
 | Method | **EKOS K2**: EKOS compiles each database into a described, profiled schema; a model writes the SQL; EKOS checks the SQL against the schema and the data, and the model corrects it |
 | Model | Claude Haiku 5.5 (Anthropic), through an API. One candidate per question |
 | Training | none: no fine-tuning and no few-shot examples |
 | Evidence (Oracle Knowledge) | **used** |
 | `column_meaning.json` | **not used**: descriptions come from each database's `database_description/*.csv` |
 | Hardware | CPU only, no GPU |
-| Cost | **$3.20 for the whole dev set**: $0.0021 and 15,243 input tokens per question |
-| Test result | not yet evaluated: this is the submission |
+| Cost | **$9.36 for the whole test set** ($0.0052 per question); $3.20 for the dev set ($0.0021 and 15,243 input tokens per question) |
 
 Contents: [Try it](#try-it-in-ten-minutes) · [Results](#results) ·
+[Test result](#bird-test-set-evaluated-by-birds-team) ·
 [Compared with the leaderboard](#compared-with-the-bird-leaderboard) ·
 [How the SQL is generated](#how-the-sql-is-generated) · [Test method](#test-method) ·
 [Tokens and cost](#tokens-and-cost) · [Running the test set](#running-the-test-set) ·
@@ -104,11 +105,26 @@ Where the 518 wrong answers went (run 2): 222 return the wrong values, 172 the w
 121 the wrong rows, and 3 could not be scored because the gold SQL ran past the 30-second limit.
 99.8% of the predicted queries executed. `financial` is the weak spot: 24.5%.
 
+### BIRD test set, evaluated by BIRD's team
+
+The submission was run by BIRD's team on the hidden test set, 1,789 questions, and scored with
+their own evaluator. EKOS K2 with Claude Haiku 5.5, the same package and cell as the dev runs
+(`cells/k2.toml`), was evaluated on 2026-12-01.
+
+| BIRD test (1,789 questions) | simple (949) | moderate (555) | challenging (285) | **total** |
+|---|---|---|---|---|
+| **EX** | 76.82 | 66.49 | 55.09 | **70.15** |
+| Soft-F1 | 77.88 | 68.24 | 58.42 | 71.79 |
+| R-VES | 69.13 | 57.43 | 47.18 | 62.00 |
+
+The test score is 3.9 points above the dev score (66.23%). EKOS was tuned on BIRD Mini-Dev, which
+is drawn from dev, and no test data was seen, so the test figure is the measure of the method.
+
 ## Compared with the BIRD leaderboard
 
 The numbers below are copied from the [BIRD leaderboard](https://bird-bench.github.io/) as it
-stood on 2026-11-27. EKOS has a dev figure only; its test figure will exist when BIRD's team has
-run this package.
+stood on 2026-11-27. EKOS's test figure was computed by BIRD's team on 2026-12-01; its dev figure
+was scored locally.
 
 **Entries the leaderboard marks "New Dev"**, the same dev release EKOS was run on:
 
@@ -118,7 +134,7 @@ run this package.
 | Claude Opus 4.6 (Baseline) | 68.77 | 70.15 |
 | flash-sqlite (Qwen3.5-2B) | 67.49 | 73.73 |
 | Claude 4.5 Sonnet (Baseline) | 67.34 | 66.85 |
-| **EKOS K2 + Claude Haiku 5.5 (this repository)** | **66.23** | not yet evaluated |
+| **EKOS K2 + Claude Haiku 5.5 (this repository)** | **66.23** | **70.15** |
 | Qwen3-Coder-480B-A35B (Baseline) | 66.17 | 68.14 |
 | GLM-4.7 (Baseline) | 63.82 | 62.94 |
 | DeepSeek-R1 (Baseline) | 61.67 | 60.93 |
@@ -140,20 +156,23 @@ figures may be on the earlier dev release and are not a like-for-like comparison
 
 How to read this:
 
-- **EKOS is in the middle of the table, not at the top.** The leading systems score 12 points
-  higher on dev.
-- **What EKOS shows is what a compiled, checked schema adds to a small model.** With Claude
-  Haiku 5.5, the small model of its family, one candidate per question and no training, the
-  result is one point below the leaderboard's Claude Sonnet 4.5 baseline and beside the
-  Qwen3-Coder 480B baseline.
+- **EKOS is in the middle of the table, not at the top.** The leading systems score about 13
+  points higher on test (AskData 83.40).
+- **On test, EKOS with Claude Haiku 5.5 equals the leaderboard's Claude Opus 4.6 baseline**
+  (70.15 against 70.15).
+  - It is 3.3 points above the Claude Sonnet 4.5 baseline (66.85) and 2.0 above the
+    Qwen3-Coder 480B baseline (68.14).
+  - It is below the two flash-sqlite entries (73.73 and 75.68).
+- **What EKOS shows is what a compiled, checked schema adds to a small model.** Haiku 5.5 is the
+  small model of its family, with one candidate per question and no training.
 - **The same model without EKOS scores far lower.** On BIRD Mini-Dev (302 hold-out questions),
   Claude Haiku 5.5 with BIRD's baseline prompt over the raw `CREATE TABLE` text scored 53.3%;
   with the EKOS schema and the checks described below it scored 76.2% (+22.9 points, 95% CI
   +16.9 to +28.8, p < 0.001). That measurement is in
   [EKOS RFC 0242](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0242-text-to-sql-agent.md).
   Mini-Dev was used for tuning; see [Disclosure](#disclosure).
-- **Cost is part of the result.** A question costs $0.0021. The leaderboard does not list cost,
-  so no comparison is made here.
+- **Cost is part of the result.** A test question cost $0.0052 ($9.36 for 1,789), a dev
+  question $0.0021. The leaderboard does not list cost, so no comparison is made here.
 
 ### The same method on a larger model: Claude Sonnet 5.5
 
@@ -390,8 +409,8 @@ Estimate for the test set, scaled by the number of questions:
 | Cost | $3.20 | ≈ $3.75 |
 | Wall time | 2 h 53 min | ≈ 3.4 h |
 
-The test databases may be larger than the dev ones, which would raise the input tokens. The run
-stops by itself at **$10** (`budget-usd` in `cells/k2.toml`) and says so.
+**Measured on the test set:** the run cost **$9.36**, 2.5 times this estimate. The run stops by
+itself at **$10** (`budget-usd` in `cells/k2.toml`) and says so.
 
 ## Running the test set
 
@@ -492,8 +511,9 @@ received are also served from the local cache. Nothing is paid for twice.
 
 - EKOS's prompt, checks and agent were tuned on BIRD **Mini-Dev**, whose questions were derived
   from BIRD dev. The dev score is therefore optimistic. **The test score is the measure**, and
-  no test data has been seen.
-- The dev figures above were scored locally, not by BIRD's team.
+  no test data was seen before BIRD's team ran it.
+- The test figures (70.15% EX) were computed by BIRD's team on 2026-12-01. The dev and Mini-Dev
+  figures were scored locally, with EKOS's own scorer.
 - The leaderboard figures were copied on 2026-11-27 and will change.
 
 ## License
