@@ -8,6 +8,7 @@ can use to repeat the result: one Docker image, one command.
 |---|---|
 | **Test result** | **70.15% EX on the BIRD test set** (1,789 questions), evaluated by BIRD's team on 2026-12-01. Soft-F1 71.79, R-VES 62.00 |
 | Dev result | 66.23% EX on BIRD dev (New Dev 2025-11-06, all 1,534 questions; 95% CI 63.89–68.64), scored locally |
+| Mini-Dev, Claude Sonnet 5.5 | 88.3% EX over BIRD Mini-Dev 1024's three editions (SQLite 92.2, MySQL 84.8, PostgreSQL 88.0; 1,500 questions), scored locally; [details](#bird-mini-dev-results-sqlite-mysql-and-postgresql) |
 | Method | **EKOS K2**: EKOS compiles each database into a described, profiled schema; a model writes the SQL; EKOS checks the SQL against the schema and the data, and the model corrects it |
 | Model | Claude Haiku 5.5 (Anthropic), through an API. One candidate per question |
 | Training | none: no fine-tuning and no few-shot examples |
@@ -18,6 +19,7 @@ can use to repeat the result: one Docker image, one command.
 
 Contents: [Try it](#try-it-in-ten-minutes) · [Results](#results) ·
 [Test result](#bird-test-set-evaluated-by-birds-team) ·
+[Mini-Dev results](#bird-mini-dev-results-sqlite-mysql-and-postgresql) ·
 [Compared with the leaderboard](#compared-with-the-bird-leaderboard) ·
 [How the SQL is generated](#how-the-sql-is-generated) · [Test method](#test-method) ·
 [Tokens and cost](#tokens-and-cost) · [Running the test set](#running-the-test-set) ·
@@ -120,6 +122,46 @@ their own evaluator. EKOS K2 with Claude Haiku 5.5, the same package and cell as
 The test score is 3.9 points above the dev score (66.23%). EKOS was tuned on BIRD Mini-Dev, which
 is drawn from dev, and no test data was seen, so the test figure is the measure of the method.
 
+## BIRD Mini-Dev results: SQLite, MySQL and PostgreSQL
+
+BIRD Mini-Dev 1024 asks the same 500 questions in three editions, each with its own engine and
+gold SQL. EKOS K2 with Claude Sonnet 5.5 answered all 500 in each edition on 2026-12-02 (EKOS
+1.8.3, `cells/k2-sonnet-anthropic.toml`). Every figure below is read from the run reports in
+[minidev/results/](minidev/results/). The Haiku and Opus rows have not been run.
+
+| Model | SQLite | MySQL | PostgreSQL | Overall |
+|---|---|---|---|---|
+| EKOS + Claude Haiku 5.5 | — | — | — | — |
+| **EKOS + Claude Sonnet 5.5** | **92.2** | **84.8** | **88.0** | **88.3** |
+| EKOS + Claude Opus 5.5 | — | — | — | — |
+
+EX, %. Overall is correct answers over all three editions: 1,325 of 1,500.
+
+| Edition | EX | Correct | 95% CI (Wilson) | Soft-F1 | R-VES | challenging (460) | moderate (32) | simple (8) | Cost |
+|---|---|---|---|---|---|---|---|---|---|
+| SQLite | 92.2 | 461 of 500 | 89.5–94.2 | 91.38 | 85.42 | 92.4 | 90.6 | 87.5 | $10.10 |
+| MySQL | 84.8 | 424 of 500 | 81.4–87.7 | 83.14 | 79.30 | 85.0 | 81.2 | 87.5 | $10.59 |
+| PostgreSQL | 88.0 | 440 of 500 | 84.9–90.6 | 86.42 | 83.67 | 87.8 | 90.6 | 87.5 | $10.09 |
+
+- **Cost: $30.78 for all 1,500 questions ($0.021 a question).**
+  - 91.6% of the input was read from Anthropic's prompt cache (EKOS RFC 0273): the schema is
+    shared by every question on a database.
+  - Without the cache, the same run would have cost about $89.
+- **Every predicted query executed.** One MySQL question (486) could not be scored: its gold query
+  runs past the official 30-second limit, so it counts as wrong.
+- **Mini-Dev was used to tune EKOS, on its SQLite questions.** None of these is a held-out figure,
+  and the SQLite one is the most optimistic. The BIRD test result above is the measure.
+- **Not comparable with the dev or test results above.** Mini-Dev 1024 is 92% "challenging";
+  BIRD dev is 56% "simple". The model is also Sonnet 5.5, not Haiku 5.5.
+- **The engines differ more than the noise.** MySQL loses the most, mostly to wrong values (64,
+  against 30 on SQLite).
+
+Full results, predictions, per-question reports and code links:
+[minidev/results/](minidev/results/). To repeat: `docker compose -f docker-compose.minidev.yml run
+--rm -e MODELS=sonnet bird minidev-matrix all` ([REPRODUCE.md](REPRODUCE.md), section H). An
+earlier 20-question PostgreSQL sample, made before prompt caching:
+[minidev/postgresql-sonnet-20/](minidev/postgresql-sonnet-20/).
+
 ## Compared with the BIRD leaderboard
 
 The numbers below are copied from the [BIRD leaderboard](https://bird-bench.github.io/) as it
@@ -203,27 +245,6 @@ spread over all 11 databases (`SAMPLE=300`). The table compares both models on e
   points wide. It must not be read beside the leaderboard rows above, which are on all 1,534
   questions. Haiku's 66.0% on this sample against 66.23% on the full set suggests the sample
   is not an easy one.
-
-### BIRD Mini-Dev: SQLite, MySQL and PostgreSQL with Claude Sonnet 5.5
-
-BIRD Mini-Dev 1024 asks the same 500 questions in three editions, each with its own engine and
-gold SQL. EKOS K2 with Claude Sonnet 5.5 answered all 500 in each edition on 2026-12-02
-(EKOS 1.8.3):
-
-| Model | SQLite | MySQL | PostgreSQL | Overall |
-|---|---|---|---|---|
-| EKOS + Claude Sonnet 5.5 | **92.2** | **84.8** | **88.0** | **88.3** (1,325 of 1,500) |
-
-- **Cost:** $30.78 for all 1,500 questions ($0.021 a question).
-  - 91.6% of the input was read from Anthropic's prompt cache (EKOS RFC 0273).
-  - Without the cache, the same run would have cost about $89.
-- **Mini-Dev was used to tune EKOS, on its SQLite questions.** None of these is a held-out figure;
-  the SQLite one is the most optimistic.
-- **Not comparable with the dev results above:** Mini-Dev 1024 is 92% "challenging".
-
-Full results, predictions, per-question reports and code links:
-[minidev/results/](minidev/results/). An earlier 20-question PostgreSQL sample, made before
-prompt caching: [minidev/postgresql-sonnet-20/](minidev/postgresql-sonnet-20/).
 
 ## How the SQL is generated
 
